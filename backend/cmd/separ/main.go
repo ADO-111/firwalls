@@ -17,6 +17,7 @@ import (
 	"golang.org/x/crypto/acme/autocert"
 
 	"separ/internal/api"
+	"separ/internal/clientip"
 	"separ/internal/config"
 	"separ/internal/eventlog"
 	"separ/internal/proxy"
@@ -53,7 +54,7 @@ func run(log *slog.Logger) error {
 	recorder := eventlog.New(st, log)
 	px := proxy.New(st, limiter, recorder, log, proxy.Options{
 		AllowPrivateOrigins: cfg.AllowPrivateOrigins,
-		TrustProxyHeaders:   cfg.TrustProxyHeaders,
+		Client:              clientip.Resolver{Hops: cfg.ProxyHops},
 	})
 	if err := px.Cache().Reload(ctx); err != nil {
 		return err

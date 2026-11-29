@@ -7,7 +7,7 @@ COPY frontend/ ./
 RUN npm run build
 
 # --- Go binary ---
-FROM golang:1.25-alpine AS go
+FROM golang:1.26-alpine AS go
 WORKDIR /src
 COPY backend/ ./
 # go.sum is generated on the first build if it is not committed yet.

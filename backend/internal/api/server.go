@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"separ/internal/clientip"
 	"separ/internal/config"
 	"separ/internal/store"
 	"separ/internal/waf"
@@ -89,18 +90,7 @@ func (s *Server) authRateLimit(next http.HandlerFunc) http.HandlerFunc {
 }
 
 func (s *Server) clientIP(r *http.Request) netip.Addr {
-	if s.cfg.TrustProxyHeaders {
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			parts := strings.Split(xff[len(xff)-1], ",")
-			if a, err := netip.ParseAddr(strings.TrimSpace(parts[len(parts)-1])); err == nil {
-				return a
-			}
-		}
-	}
-	if ap, err := netip.ParseAddrPort(r.RemoteAddr); err == nil {
-		return ap.Addr()
-	}
-	return netip.IPv4Unspecified()
+	return clientip.Resolver{Hops: s.cfg.ProxyHops}.IP(r)
 }
 
 // sameOrigin is the CSRF defence for state-changing requests, on top of the

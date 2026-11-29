@@ -1,0 +1,10 @@
+{
+  "name": "separ",
+  "private": true,
+  "description": "Separ website firewall: Go server (prebuilt in deploy/) + React panel (frontend/)",
+  "scripts": {
+    "build": "npm --prefix frontend ci --no-audit --no-fund && npm --prefix frontend run build",
+    "start": "node deploy/start.mjs",
+    "build:backend": "sh deploy/build-backend.sh"
+  }
+}

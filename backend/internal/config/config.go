@@ -33,9 +33,11 @@ type Config struct {
 	// AllowPrivateOrigins lets sites forward to private/loopback origins.
 	// Keep false in production: it prevents SSRF into the internal network.
 	AllowPrivateOrigins bool
-	// TrustProxyHeaders reads the client IP from X-Forwarded-For. Enable only
-	// when this server sits behind a load balancer you control.
-	TrustProxyHeaders bool
+	// ProxyHops is how many trusted proxies sit in front of this server
+	// (X-Forwarded-For entries to skip from the right, e.g. 2 for
+	// Cloudflare + nginx). 0 ignores forwarding headers, which any client
+	// can forge. TRUST_PROXY_HEADERS=true is kept as a shorthand for 1.
+	ProxyHops int
 }
 
 // Load reads the configuration from the environment.
@@ -52,7 +54,16 @@ func Load() (Config, error) {
 		SecureCookies:       envBool("SECURE_COOKIES", true),
 		DevAutoVerify:       envBool("DEV_AUTO_VERIFY", false),
 		AllowPrivateOrigins: envBool("ALLOW_PRIVATE_ORIGINS", false),
-		TrustProxyHeaders:   envBool("TRUST_PROXY_HEADERS", false),
+	}
+	if envBool("TRUST_PROXY_HEADERS", false) {
+		c.ProxyHops = 1
+	}
+	if v := os.Getenv("TRUSTED_PROXY_HOPS"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 5 {
+			return c, errors.New("TRUSTED_PROXY_HOPS must be a number from 0 to 5")
+		}
+		c.ProxyHops = n
 	}
 	if c.DatabaseURL == "" {
 		return c, errors.New("DATABASE_URL is required")

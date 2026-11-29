@@ -21,10 +21,10 @@ func (f fakeSource) ActiveSites(context.Context) ([]store.Site, error) { return 
 
 type nopSink struct{}
 
-func (nopSink) InsertEvents(context.Context, []store.Event) error         { return nil }
-func (nopSink) AddStats(context.Context, []store.StatDelta) error         { return nil }
-func (nopSink) PurgeEvents(context.Context, time.Time) (int64, error)     { return 0, nil }
-func (nopSink) PurgeExpiredSessions(context.Context) error                { return nil }
+func (nopSink) InsertEvents(context.Context, []store.Event) error     { return nil }
+func (nopSink) AddStats(context.Context, []store.StatDelta) error     { return nil }
+func (nopSink) PurgeEvents(context.Context, time.Time) (int64, error) { return 0, nil }
+func (nopSink) PurgeExpiredSessions(context.Context) error            { return nil }
 
 func newTestProxy(t *testing.T, mode waf.Mode) (*Handler, *httptest.Server) {
 	t.Helper()
@@ -125,7 +125,7 @@ func TestProxyLoopDetection(t *testing.T) {
 
 func TestProxyRefusesPrivateOrigin(t *testing.T) {
 	h, _ := newTestProxy(t, waf.ModeBlock)
-	h.transport = newTransport(false) // production setting
+	h.transport = newTransport(false)                              // production setting
 	if err := h.Cache().Reload(context.Background()); err != nil { // rebuild routes with it
 		t.Fatal(err)
 	}

@@ -115,8 +115,8 @@ func (s *Settings) Validate() error {
 		return fmt.Errorf("max_body_kb must be between 1 and %d", maxBodyKBCap)
 	}
 	for name, list := range map[string][]string{
-		"ip_blocklist":                 s.IPBlocklist,
-		"ip_allowlist":                 s.IPAllowlist,
+		"ip_blocklist":                s.IPBlocklist,
+		"ip_allowlist":                s.IPAllowlist,
 		"protected_paths.allowed_ips": s.ProtectedPaths.AllowedIPs,
 	} {
 		if len(list) > maxListLen {

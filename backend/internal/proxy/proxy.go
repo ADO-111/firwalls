@@ -13,10 +13,10 @@ import (
 	"net/http/httputil"
 	"net/netip"
 	"net/url"
-	"strings"
 	"syscall"
 	"time"
 
+	"separ/internal/clientip"
 	"separ/internal/eventlog"
 	"separ/internal/store"
 	"separ/internal/waf"
@@ -29,7 +29,7 @@ const hopHeader = "X-Separ-Hop"
 // Options configures the proxy.
 type Options struct {
 	AllowPrivateOrigins bool
-	TrustProxyHeaders   bool
+	Client              clientip.Resolver
 }
 
 // Handler is the proxy's http.Handler.
@@ -110,31 +110,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	rt.rp.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), ctxKey{}, info)))
 }
 
-func (h *Handler) isHTTPS(r *http.Request) bool {
-	if r.TLS != nil {
-		return true
-	}
-	return h.opts.TrustProxyHeaders && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
-}
+func (h *Handler) isHTTPS(r *http.Request) bool { return h.opts.Client.HTTPS(r) }
 
-// clientIP uses the TCP peer unless a trusted load balancer sits in front,
-// in which case the right-most X-Forwarded-For entry (added by that load
-// balancer, so not spoofable by the client) is used.
-func (h *Handler) clientIP(r *http.Request) netip.Addr {
-	if h.opts.TrustProxyHeaders {
-		if xff := r.Header.Values("X-Forwarded-For"); len(xff) > 0 {
-			parts := strings.Split(xff[len(xff)-1], ",")
-			if a, err := netip.ParseAddr(strings.TrimSpace(parts[len(parts)-1])); err == nil {
-				return a.Unmap()
-			}
-		}
-	}
-	ap, err := netip.ParseAddrPort(r.RemoteAddr)
-	if err != nil {
-		return netip.IPv4Unspecified()
-	}
-	return ap.Addr().Unmap()
-}
+func (h *Handler) clientIP(r *http.Request) netip.Addr { return h.opts.Client.IP(r) }
 
 func (h *Handler) buildProxy(st store.Site, pol *waf.Policy, origin *url.URL) *httputil.ReverseProxy {
 	preserveHost := st.PreserveHost

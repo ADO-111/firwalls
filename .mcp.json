@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "asa-infra": {
+      "type": "http",
+      "url": "https://panel.lto.bz/api/mcp",
+      "headers": { "Authorization": "Bearer ${ASA_PANEL_TOKEN}" }
+    }
+  }
+}
